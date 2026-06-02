@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Mom</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #ffffff 0%, #fff0f5 70%, #fbe8eb 100%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        /* Glassmorphism Slideshow Container */
+        #slideshow-container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            width: 90%;
+            max-width: 650px;
+            margin-bottom: 6vh;
+            padding: 30px;
+            min-height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(220, 180, 190, 0.25), 
+                        0 0 25px rgba(255, 20, 147, 0.03);
+            
+            animation: containerFadeIn 1.5s ease-out forwards;
+        }
+
+        .slide {
+            position: absolute;
+            width: 85%;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+            pointer-events: none;
+        }
+
+        .slide.active {
+            position: relative;
+            width: 100%;
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+        }
+
+        .venda-text {
+            font-size: 1.25rem;
+            line-height: 1.65;
+            font-weight: 600;
+            color: #4a1525;
+            letter-spacing: 0.3px;
+        }
+
+        .english-text {
+            font-size: 1.05rem;
+            color: #6b3647;
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        @keyframes containerFadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="slideshow-container">
+        <div class="slide active">
+            <div class="venda-text">
+                "Ndi a vha livhuwa for zwithu zwothe zwe vhanyitela vhutshiloni ndi nga vha ndo aluwa sina zwithu zwothe mara u vhana na vhone vhutshiloni hanga zwo edena ndi a vha livhuwa mmawe and ndi vhafuna nga maanda"
+            </div>
+        </div>
+        
+        <div class="slide">
+            <div class="english-text">
+                "I thank you for everything you have done for me in life. I might have grown up without everything I wished for but having you in my life is really the best present and something money can never buy. Thank you, Mother, and I love you very much."
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- Slideshow Logic ---
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+
+        function nextSlide() {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (currentSlide + 1) % slides.length;
+            slides[currentSlide].classList.add('active');
+        }
+        setInterval(nextSlide, 6000);
+
+
+        // --- Three.js Rising Particle Engine ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 4, 28);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // Particle properties
+        const particleCount = 4500;
+        const geometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        
+        // Custom array tracking properties for the shooting/forming effect
+        const pData = [];
+
+        // Mathematical Heart Structure Helper Function
+        function getHeartPoint(t) {
+            const x = 16 * Math.pow(Math.sin(t), 3);
+            const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+            return new THREE.Vector3(x * 0.55, (y * 0.55) + 6, (Math.random() - 0.5) * 2);
+        }
+
+        // Initialize particles inside the portal pool at the bottom
+        for (let i = 0; i < particleCount; i++) {
+            // Pool configuration
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.random() * 5;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            const y = -4; // Portal height
+
+            positions[i * 3] = x;
+            positions[i * 3 + 1] = y;
+            positions[i * 3 + 2] = z;
+
+            // Save individual custom physics paths
+            const targetT = Math.PI * 2 * (i / particleCount);
+            pData.push({
+                origin: new THREE.Vector3(x, y, z),
+                target: getHeartPoint(targetT),
+                speed: 0.01 + Math.random() * 0.02,
+                progress: Math.random(), // Staggers initialization times
+                phase: 0 // 0 = Rising/Forming, 1 = Dispersing from heart
+            });
+
+            // Gradient coloring from Vibrant Pink (#FF1493) to Soft Rose Purple
+            if (i % 2 === 0) {
+                colors[i * 3] = 1.0;     
+                colors[i * 3 + 1] = 0.08; 
+                colors[i * 3 + 2] = 0.58; 
+            } else {
+                colors[i * 3] = 0.90;     
+                colors[i * 3 + 1] = 0.40; 
+                colors[i * 3 + 2] = 0.75; 
+            }
+        }
+
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        // Smooth Particle Soft Flare Dot texture setup
+        const pCanvas = document.createElement('canvas');
+        pCanvas.width = 16;
+        pCanvas.height = 16;
+        const ctx = pCanvas.getContext('2d');
+        const grad = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 16, 16);
+        const pTexture = new THREE.CanvasTexture(pCanvas);
+
+        const material = new THREE.PointsMaterial({
+            size: 0.38,
+            map: pTexture,
+            vertexColors: true,
+            transparent: true,
+            blending: THREE.NormalBlending,
+            depthWrite: false
+        });
+
+        const particleSystem = new THREE.Points(geometry, material);
+        scene.add(particleSystem);
+
+        // --- Animation Loop Engine ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            const posAttr = geometry.attributes.position;
+
+            for (let i = 0; i < particleCount; i++) {
+                const data = pData[i];
+                
+                if (data.phase === 0) {
+                    // Phase 0: Shooting upwards out of the bottom portal into the target heart structure
+                    data.progress += data.speed;
+                    
+                    // Smooth quadratic interpolation glide curve
+                    const t = data.progress;
+                    posAttr.array[i * 3] = THREE.MathUtils.lerp(data.origin.x, data.target.x, t);
+                    posAttr.array[i * 3 + 1] = THREE.MathUtils.lerp(data.origin.y, data.target.y, t);
+                    posAttr.array[i * 3 + 2] = THREE.MathUtils.lerp(data.origin.z, data.target.z, t);
+
+                    // Once particle arrives at heart coordinates, lock it briefly to shimmer, then trigger dispersal
+                    if (data.progress >= 1) {
+                        data.phase = 1;
+                        data.progress = 0;
+                        // Determine random outward float path away from heart center
+                        data.velocity = new THREE.Vector3(
+                            (Math.random() - 0.5) * 0.15,
+                            (Math.random() - 0.2) * 0.15,
+                            (Math.random() - 0.5) * 0.15
+                        );
+                    }
+                } else if (data.phase === 1) {
+                    // Phase 1: Heart pulse shimmer & slowly floating outwards/fading away
+                    // Apply subtle breathing pulse to heart shape matrix base 
+                    const pulse = 1 + Math.sin(time * 3) * 0.03;
+                    
+                    posAttr.array[i * 3] = data.target.x * pulse + (data.velocity.x * data.progress * 30);
+                    posAttr.array[i * 3 + 1] = data.target.y * pulse + (data.velocity.y * data.progress * 30);
+                    posAttr.array[i * 3 + 2] = data.target.z + (data.velocity.z * data.progress * 30);
+                    
+                    data.progress += 0.005;
+
+                    // Once particle drifts too far away, recycle it back into the bottom portal pool loop
+                    if (data.progress >= 1) {
+                        data.phase = 0;
+                        data.progress = 0;
+                        posAttr.array[i * 3] = data.origin.x;
+                        posAttr.array[i * 3 + 1] = data.origin.y;
+                        posAttr.array[i * 3 + 2] = data.origin.z;
+                    }
+                }
+            }
+
+            posAttr.needsUpdate = true;
+
+            // Continuous slowly moving camera drift to match video atmosphere
+            particleSystem.rotation.y = Math.sin(time * 0.2) * 0.1;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Responsive window scaling
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
